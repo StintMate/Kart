@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rotax Senior MAX EVO – Ritzel Setup Tool (Track + Empfehlung + Diagramm)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:18px;line-height:1.35}
+    .wrap{max-width:1200px;margin:0 auto}
+    h1{font-size:20px;margin:0 0 12px}
+    .grid{display:grid;grid-template-columns:420px 1fr;gap:14px;align-items:start}
+    .card{border:1px solid #ddd;border-radius:12px;padding:12px}
+    label{display:block;font-size:13px;margin:8px 0 4px;color:#333}
+    input,select{width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:15px;background:#fff}
+    .row{display:flex;gap:10px;align-items:center}
+    .row > *{flex:1}
+    button{padding:10px 12px;border:1px solid #ccc;border-radius:10px;background:#fff;cursor:pointer}
+    .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    .kpi{background:#f7f7f7;border-radius:12px;padding:10px}
+    .kpi b{display:block;font-size:12px;color:#444;margin-bottom:4px}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+    .small{font-size:12px;color:#666;margin-top:8px}
+    canvas{max-height:680px}
+    .sep{height:1px;background:#eee;margin:12px 0}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #ccc;background:#fff;font-size:12px}
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+  <h1>Senior MAX EVO – Ritzel Setup Tool (Strecke + Quali/Rennen + Auto-Empfehlung)</h1>
+
+  <div class="grid">
+    <div class="card">
+      <h2 style="font-size:16px;margin:0 0 6px;">Motor (Senior MAX evo – kW-Kurve)</h2>
+      <div class="kpi" style="margin-bottom:10px">
+        <b>Fixe Eckdaten (Info)</b>
+        <div class="mono">Max Performance: 22 kW / 30 hp @ 11,500 rpm</div>
+        <div class="mono">Max Torque: 21 Nm @ 9,000 rpm</div>
+        <div class="small">Leistung kommt aus einer Stützpunkt-Kurve; Drehmoment wird berechnet: <span class="mono">Nm = 9549*kW/rpm</span>.</div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>RPM Start (Diagramm & Berechnung)</label>
+          <input id="rpmMin" type="number" step="50" value="3000" />
+        </div>
+        <div>
+          <label>RPM Max (einstellbar)</label>
+          <input id="rpmMax" type="number" step="50" value="14000" />
+        </div>
+      </div>
+
+      <label>RPM Schrittweite</label>
+      <input id="rpmStep" type="number" step="10" value="100" />
+
+      <div class="sep"></div>
+
+      <h2 style="font-size:16px;margin:0 0 6px;">Strecke & Modus</h2>
+
+      <div class="row">
+        <div>
+          <label>Strecke</label>
+          <select id="track">
+            <option value="Schaafheim">Schaafheim</option>
+            <option value="Oppenrod">Oppenrod</option>
+            <option value="Kerpen" selected>Kerpen</option>
+            <option value="Wittgenborn">Wittgenborn</option>
+            <option value="Wackersdorf">Wackersdorf</option>
+            <option value="Ampfing">Ampfing</option>
+            <option value="Liedolsheim">Liedolsheim</option>
+          </select>
+        </div>
+        <div>
+          <label>Modus</label>
+          <select id="mode">
+            <option value="Quali" selected>Quali</option>
+            <option value="Rennen">Rennen</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Deine gemessene Max-RPM am Ende der längsten Gerade</label>
+          <input id="measuredMaxRpm" type="number" step="10" placeholder="z.B. 11650" />
+        </div>
+        <div>
+          <label>Windschatten-Faktor (Rennen) <span class="small">(z.B. +150)</span></label>
+          <input id="draftRpm" type="number" step="10" value="150" />
+        </div>
+      </div>
+
+      <div class="sep"></div>
+
+      <h2 style="font-size:16px;margin:0 0 6px;">Übersetzung & Rad</h2>
+
+      <label>Reifen-Umfang (m)</label>
+      <input id="circM" type="number" step="0.001" value="0.87" />
+
+      <label>Wirkungsgrad Antrieb η (0–1)</label>
+      <input id="eta" type="number" step="0.01" value="0.92" />
+
+      <label>Primärübersetzung (optional; wenn unbekannt: 1.00)</label>
+      <input id="primaryRatio" type="number" step="0.001" value="1.00" />
+
+      <div class="sep"></div>
+
+      <h2 style="font-size:16px;margin:0 0 6px;">Setups vergleichen (3 Stück)</h2>
+
+      <label>Setup A – Vorder / Hinter (Zähne)</label>
+      <div class="row">
+        <input id="aFront" type="number" step="1" value="12" />
+        <input id="aRear"  type="number" step="1" value="78" />
+      </div>
+
+      <label>Setup B – Vorder / Hinter (Zähne)</label>
+      <div class="row">
+        <input id="bFront" type="number" step="1" value="11" />
+        <input id="bRear"  type="number" step="1" value="78" />
+      </div>
+
+      <label>Setup C – Vorder / Hinter (Zähne)</label>
+      <div class="row">
+        <input id="cFront" type="number" step="1" value="12" />
+        <input id="cRear"  type="number" step="1" value="80" />
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <button id="recalc">Neu berechnen</button>
+        <button id="toggleX">X-Achse: Speed</button>
+      </div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div class="small">
+        <span class="pill">Tipp</span> Du findest das beste Setup, indem du die längste Gerade so triffst, dass du
+        im Ziel-Fenster bleibst (Quali etwas höher, Rennen etwas niedriger + Windschatten).
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:16px;margin:0 0 6px;">Diagramm</h2>
+      <canvas id="chart"></canvas>
+      <div class="small">
+        Standard: X = Geschwindigkeit. Alternativ: X = Motor-RPM (Button).<br/>
+        Linien: Rad-PS (links), Rad-Nm (rechts), Motor-RPM (rechts außen). Zusätzlich: Ziel-RPM-Band der Strecke als Overlay.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const el = (id)=>document.getElementById(id);
+
+  // ---- Track targets (praxisnah) ----
+  // rpmTarget: ideal; bandMin/bandMax: ok-Fenster am Ende der längsten Gerade.
+  const TRACKS = {
+    Schaafheim:  { rpmTarget: 11400, bandMin: 11300, bandMax: 11500 },
+    Oppenrod:    { rpmTarget: 11500, bandMin: 11400, bandMax: 11600 },
+    Kerpen:      { rpmTarget: 11700, bandMin: 11600, bandMax: 11800 },
+    Wittgenborn: { rpmTarget: 11800, bandMin: 11600, bandMax: 11900 },
+    Wackersdorf: { rpmTarget: 11600, bandMin: 11500, bandMax: 11700 },
+    Ampfing:     { rpmTarget: 11900, bandMin: 11700, bandMax: 12000 },
+    Liedolsheim: { rpmTarget: 12000, bandMin: 11800, bandMax: 12100 }
+  };
+
+  // ---- Senior MAX evo power curve (stützpunkte; feinjustierbar) ----
+  // Abgelesen aus der Senior-Kurve (orange) und so gesetzt, dass ~22 kW @ 11500 passt.
+  const SENIOR_POWER_MAP = [
+    { rpm: 3000, kw: 3.0 },
+    { rpm: 4000, kw: 5.0 },
+    { rpm: 5000, kw: 6.8 },
+    { rpm: 5500, kw: 7.8 },
+    { rpm: 6000, kw: 8.8 },
+    { rpm: 6500, kw: 10.0 },
+    { rpm: 7000, kw: 12.5 },
+    { rpm: 7500, kw: 15.5 },
+    { rpm: 8000, kw: 18.8 },
+    { rpm: 8500, kw: 20.0 },
+    { rpm: 9000, kw: 20.4 },
+    { rpm: 9500, kw: 20.8 },
+    { rpm: 10000, kw: 21.3 },
+    { rpm: 10500, kw: 21.7 },
+    { rpm: 11000, kw: 22.1 },
+    { rpm: 11500, kw: 22.0 },
+    { rpm: 12000, kw: 20.0 },
+    { rpm: 12500, kw: 16.5 },
+    { rpm: 13000, kw: 11.8 },
+    { rpm: 13500, kw: 12.0 },
+    { rpm: 14000, kw: 13.0 }
+  ];
+
+  // ---- helpers ----
+  function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+  function interpLinear(x, x0,y0, x1,y1){
+    const t = (x-x0)/(x1-x0);
+    const tt = clamp(t,0,1);
+    return y0 + (y1-y0)*tt;
+  }
+  function kwToHp(kw){ return kw * 1.34102209; }
+  function nmFromKw(kw, rpm){ return (9549 * kw) / rpm; }
+
+  function enginePowerKw(rpm){
+    const pts = SENIOR_POWER_MAP;
+    if (rpm <= pts[0].rpm) return pts[0].kw;
+    for (let i=0;i<pts.length-1;i++){
+      const a=pts[i], b=pts[i+1];
+      if (rpm >= a.rpm && rpm <= b.rpm) return interpLinear(rpm, a.rpm,a.kw, b.rpm,b.kw);
+    }
+    return pts[pts.length-1].kw;
+  }
+
+  // total ratio: primary * (rear/front)
+  function totalRatio(front, rear, primary){
+    return primary * (rear / front);
+  }
+
+  // speed from rpm
+  function speedKmhFromRpm(rpm, ratioTotal, circM){
+    const wheelRpm = rpm / ratioTotal;
+    return (wheelRpm * circM * 60) / 1000;
+  }
+
+  // rpm from speed (inverse)
+  function rpmFromSpeedKmh(speedKmh, ratioTotal, circM){
+    const wheelRpm = (speedKmh * 1000) / (circM * 60);
+    return wheelRpm * ratioTotal;
+  }
+
+  function computeSetup(name, front, rear, cfg){
+    const rt = totalRatio(front, rear, cfg.primary);
+    const pts = [];
+    let topSpeed=0, peakWheelHp=0, peakWheelNm=0;
+
+    for (let rpm=cfg.rpmMin; rpm<=cfg.rpmMax; rpm+=cfg.step){
+      const kwEng = enginePowerKw(rpm);
+      const nmEng = nmFromKw(kwEng, rpm);
+
+      const kmh = speedKmhFromRpm(rpm, rt, cfg.circM);
+
+      const hpWheel = kwToHp(kwEng) * cfg.eta;
+      const nmWheel = nmEng * rt * cfg.eta;
+
+      pts.push({ rpm, speed: kmh, hp: hpWheel, nm: nmWheel });
+
+      topSpeed = Math.max(topSpeed, kmh);
+      peakWheelHp = Math.max(peakWheelHp, hpWheel);
+      peakWheelNm = Math.max(peakWheelNm, nmWheel);
+    }
+
+    return { name, front, rear, ratioTotal: rt, topSpeed, peakWheelHp, peakWheelNm, pts };
+  }
+
+  function getTargetBand(trackName, mode){
+    const t = TRACKS[trackName];
+    // Quali etwas höher, Rennen etwas niedriger
+    if (mode === "Quali"){
+      return { target: t.rpmTarget + 100, min: t.bandMin + 100, max: t.bandMax + 150 };
+    }
+    return { target: t.rpmTarget - 100, min: t.bandMin - 150, max: t.bandMax - 100 };
+  }
+
+  // Estimate how many teeth to change based on measured max rpm vs target band.
+  // Uses small-signal approximation: rpm_end ∝ totalRatio, so ratio change ≈ rpm_target / rpm_measured.
+  function recommendSprockets(measuredRpm, targetRpm, front, rear){
+    if (!(measuredRpm>0 && targetRpm>0 && front>0 && rear>0)) return null;
+
+    const desiredFactor = targetRpm / measuredRpm; // need more rpm -> factor > 1 (shorter)
+    const desiredRearFloat = rear * desiredFactor;
+
+    // Candidates: keep front constant, vary rear in +/- 6
+    const cand = [];
+    for (let r = rear - 6; r <= rear + 6; r++){
+      if (r <= 0) continue;
+      const factor = r / rear;
+      const predRpm = measuredRpm * factor;
+      cand.push({ front, rear: r, predRpm, score: Math.abs(predRpm - targetRpm) });
+    }
+    // also candidates: adjust front by -1/+1, compensate rear around desired
+    for (let f = Math.max(9, front - 1); f <= front + 1; f++){
+      if (f <= 0) continue;
+      const baseFactor = (rear / f) / (rear / front); // = front/f
+      // vary rear small too
+      for (let r = rear - 6; r <= rear + 6; r++){
+        if (r <= 0) continue;
+        const factor = (r / f) / (rear / front); // new total ratio / old total ratio
+        const predRpm = measuredRpm * factor;
+        cand.push({ front: f, rear: r, predRpm, score: Math.abs(predRpm - targetRpm) });
+      }
+    }
+
+    cand.sort((a,b)=>a.score-b.score);
+    return cand[0] || null;
+  }
+
+  function rateToBand(predRpm, band){
+    if (predRpm < band.min) return "❌ zu lang";
+    if (predRpm > band.max) return "❌ zu kurz";
+    if (Math.abs(predRpm - band.target) <= 150) return "🟢 optimal";
+    return "🟡 fahrbar";
+  }
+
+  // ---- Chart ----
+  let chart;
+  let xMode = "speed"; // "speed" or "rpm"
+
+  function rebuild(){
+    const cfg = {
+      rpmMin: parseInt(el("rpmMin").value,10),
+      rpmMax: parseInt(el("rpmMax").value,10),
+      step: parseInt(el("rpmStep").value,10),
+      circM: parseFloat(el("circM").value),
+      eta: parseFloat(el("eta").value),
+      primary: parseFloat(el("primaryRatio").value)
+    };
+
+    if (!(cfg.rpmMin>0 && cfg.rpmMax>cfg.rpmMin && cfg.step>0 && cfg.circM>0 && cfg.eta>0 && cfg.eta<=1 && cfg.primary>0)) return;
+
+    const track = el("track").value;
+    const mode = el("mode").value;
+    const band = getTargetBand(track, mode);
+
+    const setups = [
+      { n:"Setup A", f:+el("aFront").value, r:+el("aRear").value },
+      { n:"Setup B", f:+el("bFront").value, r:+el("bRear").value },
+      { n:"Setup C", f:+el("cFront").value, r:+el("cRear").value },
+    ].filter(s => s.f>0 && s.r>0);
+
+    const results = setups.map(s => computeSetup(s.n, s.f, s.r, cfg));
+
+    // ---- KPIs + Auto recommendation ----
+    const kpiBox = el("kpis");
+    kpiBox.innerHTML = "";
+
+    const info = document.createElement("div");
+    info.className = "kpi";
+    info.innerHTML = `
+      <b>Zielbereich (Ende längste Gerade)</b>
+      <div class="mono">Strecke: ${track} | Modus: ${mode}</div>
+      <div class="mono">Ziel: ${band.target} rpm | Band: ${band.min} – ${band.max} rpm</div>
+    `;
+    kpiBox.appendChild(info);
+
+    // per setup KPIs
+    results.forEach(r=>{
+      const div = document.createElement("div");
+      div.className = "kpi";
+      div.innerHTML = `
+        <b>${r.name} – ${r.front}/${r.rear}</b>
+        <div class="mono">Gesamtübers.: ${r.ratioTotal.toFixed(3)} (Primär ${cfg.primary.toFixed(3)})</div>
+        <div class="mono">Topspeed @ ${cfg.rpmMax} rpm: ${r.topSpeed.toFixed(1)} km/h</div>
+        <div class="mono">Peak Rad-PS: ${r.peakWheelHp.toFixed(1)} hp</div>
+        <div class="mono">Peak Rad-Nm: ${r.peakWheelNm.toFixed(1)} Nm</div>
+      `;
+      kpiBox.appendChild(div);
+    });
+
+    // recommendation block (uses measured max rpm and assumes you want band.target)
+    const measured = parseFloat(el("measuredMaxRpm").value);
+    const draftAdd = parseFloat(el("draftRpm").value);
+    const measuredAdj = (mode === "Rennen" && Number.isFinite(draftAdd)) ? (measured + draftAdd) : measured;
+
+    const recDiv = document.createElement("div");
+    recDiv.className = "kpi";
+
+    if (Number.isFinite(measuredAdj) && measuredAdj > 0){
+      // Use Setup A as baseline for recommendations (common workflow)
+      const baseFront = +el("aFront").value;
+      const baseRear  = +el("aRear").value;
+
+      const rec = recommendSprockets(measuredAdj, band.target, baseFront, baseRear);
+      const verdict = rateToBand(rec?.predRpm ?? measuredAdj, band);
+
+      const delta = rec ? (rec.predRpm - measuredAdj) : 0;
+
+      recDiv.innerHTML = `
+        <b>Auto-Empfehlung (aus Messwert)</b>
+        <div class="mono">Gemessen (angepasst): ${Math.round(measuredAdj)} rpm</div>
+        <div class="mono">Bewertung: ${verdict}</div>
+        ${rec ? `
+          <div class="mono">Vorschlag: ${rec.front}/${rec.rear} (vorher ${baseFront}/${baseRear})</div>
+          <div class="mono">Prognose: ${Math.round(rec.predRpm)} rpm (Δ ${Math.round(delta)} rpm)</div>
+          <div class="small">Logik: rpm am Ende ~ proportional zur Gesamtübersetzung (bei gleicher Strecke/Wind/Setup).</div>
+        ` : `<div class="mono">Kein Vorschlag (Eingaben prüfen).</div>`}
+      `;
+    } else {
+      recDiv.innerHTML = `
+        <b>Auto-Empfehlung</b>
+        <div class="mono">Trage oben deine Max-RPM am Ende der längsten Gerade ein.</div>
+      `;
+    }
+    kpiBox.appendChild(recDiv);
+
+    // ---- Chart data ----
+    // X axis either speed or rpm. For RPM-overlay band:
+    // - if xMode=rpm: we draw horizontal band (y-values irrelevant); easier: use annotation-like fill with datasets (Chart.js supports "fill").
+    // - if xMode=speed: we translate band RPM into SPEED for each setup total ratio; then draw vertical band per setup.
+    const datasets = [];
+
+    // Band overlay datasets
+    // Option A: x=rpm -> vertical band across x (rpm) directly
+    if (xMode === "rpm"){
+      const bandDataMin = [
+        {x: band.min, y: 0},
+        {x: band.min, y: 999999}
+      ];
+      const bandDataMax = [
+        {x: band.max, y: 0},
+        {x: band.max, y: 999999}
+      ];
+      datasets.push({
+        label: "Zielband (min)",
+        data: bandDataMin,
+        yAxisID: "yHidden",
+        borderWidth: 0,
+        pointRadius: 0
+      });
+      datasets.push({
+        label: "Zielband",
+        data: bandDataMax,
+        yAxisID: "yHidden",
+        borderWidth: 0,
+        pointRadius: 0,
+        fill: { target: datasets.length-1, above: "rgba(0,0,0,0.06)" } // filled area between min/max lines
+      });
+    } else {
+      // x=speed -> one band per setup (because speed per rpm depends on ratio)
+      results.forEach(r=>{
+        const xMin = speedKmhFromRpm(band.min, r.ratioTotal, cfg.circM);
+        const xMax = speedKmhFromRpm(band.max, r.ratioTotal, cfg.circM);
+        // draw as 2 invisible vertical lines with fill between
+        const dMin = [{x:xMin, y:0},{x:xMin, y:999999}];
+        const dMax = [{x:xMax, y:0},{x:xMax, y:999999}];
+        const idxMin = datasets.length;
+        datasets.push({ label:`Band ${r.name} (min)`, data:dMin, yAxisID:"yHidden", borderWidth:0, pointRadius:0 });
+        datasets.push({
+          label:`Band ${r.name}`,
+          data:dMax,
+          yAxisID:"yHidden",
+          borderWidth:0,
+          pointRadius:0,
+          fill:{ target: idxMin, above:"rgba(0,0,0,0.05)" }
+        });
+      });
+    }
+
+    // Curves per setup: HP / Nm / RPM
+    results.forEach(r=>{
+      const hp = r.pts.map(p=>{
+        const x = (xMode==="speed") ? p.speed : p.rpm;
+        return { x, y:p.hp, rpm:p.rpm, speed:p.speed };
+      });
+      const nm = r.pts.map(p=>{
+        const x = (xMode==="speed") ? p.speed : p.rpm;
+        return { x, y:p.nm, rpm:p.rpm, speed:p.speed };
+      });
+      const rp = r.pts.map(p=>{
+        const x = (xMode==="speed") ? p.speed : p.rpm;
+        return { x, y:p.rpm, rpm:p.rpm, speed:p.speed };
+      });
+
+      datasets.push({
+        label: `${r.name} PS (Rad)`,
+        data: hp,
+        yAxisID: "yHp",
+        tension: 0.25,
+        pointRadius: 0,
+        borderWidth: 2
+      });
+      datasets.push({
+        label: `${r.name} Nm (Rad)`,
+        data: nm,
+        yAxisID: "yNm",
+        tension: 0.25,
+        pointRadius: 0,
+        borderWidth: 2,
+        borderDash: [6,4]
+      });
+      datasets.push({
+        label: `${r.name} RPM (Motor)`,
+        data: rp,
+        yAxisID: "yRpm",
+        tension: 0.15,
+        pointRadius: 0,
+        borderWidth: 1
+      });
+    });
+
+    // Create chart
+    const ctx = document.getElementById("chart").getContext("2d");
+    if (chart) chart.destroy();
+
+    chart = new Chart(ctx, {
+      type: "line",
+      data: { datasets },
+      options: {
+        parsing: false,
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode:"nearest", intersect:false },
+        plugins: {
+          legend: { position:"bottom" },
+          tooltip: {
+            callbacks: {
+              title: (items)=>{
+                if (!items?.[0]) return "";
+                const x = items[0].parsed.x;
+                return xMode==="speed" ? `v = ${x.toFixed(1)} km/h` : `rpm = ${Math.round(x)} rpm`;
+              },
+              label: (item)=>{
+                const axis = item.dataset.yAxisID;
+                // hide band tooltips
+                if (axis === "yHidden") return "";
+                const v = item.parsed.y;
+                const rpm = item.raw?.rpm;
+                const spd = item.raw?.speed;
+
+                if (axis==="yHp") return `${item.dataset.label}: ${v.toFixed(1)} hp | rpm ${Math.round(rpm)} | v ${spd.toFixed(1)} km/h`;
+                if (axis==="yNm") return `${item.dataset.label}: ${v.toFixed(1)} Nm | rpm ${Math.round(rpm)} | v ${spd.toFixed(1)} km/h`;
+                return `${item.dataset.label}: ${Math.round(v)} rpm | v ${spd.toFixed(1)} km/h`;
+              }
+            },
+            filter: (ctx)=> ctx.dataset.yAxisID !== "yHidden"
+          }
+        },
+        scales: {
+          x: {
+            type: "linear",
+            title: { display:true, text: xMode==="speed" ? "Geschwindigkeit (km/h)" : "Motor Drehzahl (rpm)" },
+            ticks: { maxTicksLimit: 10 }
+          },
+          yHp: {
+            position: "left",
+            title: { display:true, text: "Leistung (hp) am Rad" },
+            beginAtZero: true
+          },
+          yNm: {
+            position: "right",
+            title: { display:true, text: "Drehmoment (Nm) am Rad" },
+            beginAtZero: true,
+            grid: { drawOnChartArea: false }
+          },
+          yRpm: {
+            position: "right",
+            offset: true,
+            title: { display:true, text: "Motor RPM" },
+            beginAtZero: false,
+            grid: { drawOnChartArea: false },
+            ticks: { callback: (v)=> `${Math.round(v/1000)}k` }
+          },
+          yHidden: {
+            display: false,
+            min: 0,
+            max: 1
+          }
+        }
+      }
+    });
+  }
+
+  // Toggle x-axis
+  function updateToggleLabel(){
+    el("toggleX").textContent = `X-Achse: ${xMode === "speed" ? "Speed" : "RPM"}`;
+  }
+
+  el("toggleX").addEventListener("click", ()=>{
+    xMode = (xMode === "speed") ? "rpm" : "speed";
+    updateToggleLabel();
+    rebuild();
+  });
+
+  el("recalc").addEventListener("click", rebuild);
+
+  [
+    "rpmMin","rpmMax","rpmStep",
+    "track","mode","measuredMaxRpm","draftRpm",
+    "circM","eta","primaryRatio",
+    "aFront","aRear","bFront","bRear","cFront","cRear"
+  ].forEach(id=>{
+    el(id).addEventListener("input", rebuild);
+    el(id).addEventListener("change", rebuild);
+  });
+
+  updateToggleLabel();
+  rebuild();
+</script>
+</body>
+</html>
